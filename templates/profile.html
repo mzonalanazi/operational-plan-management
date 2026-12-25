@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+
+{% block title %}الملف الشخصي{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="bi bi-person-circle"></i> الملف الشخصي</h2>
+
+    <div class="row">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">معلومات الحساب</h5>
+                </div>
+                <div class="card-body text-center">
+                    <i class="bi bi-person-circle" style="font-size: 5rem; color: #667eea;"></i>
+                    <h4 class="mt-3">{{ current_user.full_name }}</h4>
+                    <p class="text-muted">@{{ current_user.username }}</p>
+                    
+                    {% if current_user.role == 'admin' %}
+                    <span class="badge bg-danger">مسؤول</span>
+                    {% elif current_user.role == 'department_head' %}
+                    <span class="badge bg-primary">رئيس قسم</span>
+                    {% else %}
+                    <span class="badge bg-success">عضو لجنة</span>
+                    {% endif %}
+                    
+                    {% if current_user.department %}
+                    <p class="mt-3">
+                        <i class="bi bi-building"></i> {{ current_user.department.name }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">تعديل المعلومات الشخصية</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('update_profile') }}">
+                        <div class="mb-3">
+                            <label class="form-label">الاسم الكامل</label>
+                            <input type="text" class="form-control" name="full_name" 
+                                   value="{{ current_user.full_name }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">البريد الإلكتروني</label>
+                            <input type="email" class="form-control" name="email" 
+                                   value="{{ current_user.email }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">اسم المستخدم</label>
+                            <input type="text" class="form-control" value="{{ current_user.username }}" disabled>
+                            <small class="text-muted">لا يمكن تغيير اسم المستخدم</small>
+                        </div>
+                        <hr>
+                        <h6>تغيير كلمة المرور</h6>
+                        <div class="mb-3">
+                            <label class="form-label">كلمة المرور الحالية</label>
+                            <input type="password" class="form-control" name="current_password">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">كلمة المرور الجديدة</label>
+                            <input type="password" class="form-control" name="new_password">
+                            <small class="text-muted">اتركها فارغة إذا لم ترد تغيير كلمة المرور</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">تأكيد كلمة المرور الجديدة</label>
+                            <input type="password" class="form-control" name="confirm_password">
+                        </div>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-save"></i> حفظ التغييرات
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">إحصائياتي</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        {% if current_user.role == 'admin' %}
+                        <div class="col-md-4">
+                            <h3>{{ stats.users_count }}</h3>
+                            <small class="text-muted">المستخدمين</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h3>{{ stats.departments_count }}</h3>
+                            <small class="text-muted">الأقسام</small>
+                        </div>
+                        <div class="col-md-4">
+                            <h3>{{ stats.plans_count }}</h3>
+                            <small class="text-muted">الخطط</small>
+                        </div>
+                        {% else %}
+                        <div class="col-md-6">
+                            <h3>{{ stats.uploaded_files }}</h3>
+                            <small class="text-muted">الملفات المرفوعة</small>
+                        </div>
+                        <div class="col-md-6">
+                            <h3>{{ stats.department_plans }}</h3>
+                            <small class="text-muted">خطط القسم</small>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

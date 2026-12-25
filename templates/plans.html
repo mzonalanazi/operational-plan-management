@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}الخطط التشغيلية{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-journal-text"></i> الخطط التشغيلية</h2>
+        {% if current_user.role == 'department_head' %}
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addPlanModal">
+            <i class="bi bi-plus-circle"></i> إضافة خطة جديدة
+        </button>
+        {% endif %}
+    </div>
+
+    <div class="row">
+        {% for plan in plans %}
+        <div class="col-md-6 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">{{ plan.name }}</h5>
+                </div>
+                <div class="card-body">
+                    <p><i class="bi bi-calendar"></i> السنة: <strong>{{ plan.year }}</strong></p>
+                    <p><i class="bi bi-building"></i> القسم: <strong>{{ plan.department.name }}</strong></p>
+                    <p><i class="bi bi-bullseye"></i> عدد الأهداف: <strong>{{ plan.goals|length }}</strong></p>
+                    
+                    {% set total = namespace(activities=0) %}
+                    {% set completed = namespace(count=0) %}
+                    {% for goal in plan.goals %}
+                        {% set total.activities = total.activities + goal.activities|length %}
+                        {% for activity in goal.activities %}
+                            {% if activity.status == 'completed' %}
+                                {% set completed.count = completed.count + 1 %}
+                            {% endif %}
+                        {% endfor %}
+                    {% endfor %}
+                    
+                    {% if total.activities > 0 %}
+                    {% set progress = (completed.count / total.activities * 100)|round(2) %}
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>نسبة الإنجاز</span>
+                            <strong>{{ progress }}%</strong>
+                        </div>
+                        <div class="progress">
+                            <div class="progress-bar" role="progressbar" style="width: {{ progress }}%">
+                                {{ progress }}%
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <a href="{{ url_for('view_plan', plan_id=plan.id) }}" class="btn btn-primary w-100">
+                        <i class="bi bi-eye"></i> عرض التفاصيل
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+        
+        {% if plans|length == 0 %}
+        <div class="col-12">
+            <div class="alert alert-info">
+                <i class="bi bi-info-circle"></i> لا توجد خطط تشغيلية حالياً.
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if current_user.role == 'department_head' %}
+<div class="modal fade" id="addPlanModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة خطة تشغيلية جديدة</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_plan') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">اسم الخطة</label>
+                        <input type="text" class="form-control" name="name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">السنة</label>
+                        <input type="number" class="form-control" name="year" 
+                               value="{{ 2026 }}" min="2020" max="2050" required>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إضافة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

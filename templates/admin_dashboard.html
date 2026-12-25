@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}لوحة التحكم - المسؤول{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="bi bi-speedometer2"></i> لوحة تحكم المسؤول</h2>
+    
+    <div class="row">
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6>المستخدمين</h6>
+                        <h3>{{ users_count }}</h3>
+                    </div>
+                    <i class="bi bi-people" style="font-size: 3rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6>الأقسام</h6>
+                        <h3>{{ departments_count }}</h3>
+                    </div>
+                    <i class="bi bi-building" style="font-size: 3rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card">
+                <div class="d-flex justify-content-between align-items-center">
+                    <div>
+                        <h6>الخطط التشغيلية</h6>
+                        <h3>{{ plans_count }}</h3>
+                    </div>
+                    <i class="bi bi-journal-text" style="font-size: 3rem; opacity: 0.3;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-graph-up"></i> روابط سريعة
+                </div>
+                <div class="card-body">
+                    <div class="list-group">
+                        <a href="{{ url_for('admin_users') }}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-people"></i> إدارة المستخدمين
+                        </a>
+                        <a href="{{ url_for('admin_departments') }}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-building"></i> إدارة الأقسام
+                        </a>
+                        <a href="{{ url_for('plans') }}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-journal-text"></i> الخطط التشغيلية
+                        </a>
+                        <a href="{{ url_for('reports') }}" class="list-group-item list-group-item-action">
+                            <i class="bi bi-file-earmark-bar-graph"></i> التقارير والإحصائيات
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-info-circle"></i> معلومات النظام
+                </div>
+                <div class="card-body">
+                    <p><strong>نظام إدارة الخطط التشغيلية</strong></p>
+                    <p>نظام متكامل لإدارة الخطط التشغيلية للكلية والأقسام</p>
+                    <hr>
+                    <p><strong>المميزات:</strong></p>
+                    <ul>
+                        <li>إدارة الأهداف والأنشطة</li>
+                        <li>رفع الأدلة والوثائق</li>
+                        <li>متابعة نسبة الإنجاز الفورية</li>
+                        <li>تقارير تفصيلية</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

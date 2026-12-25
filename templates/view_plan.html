@@ -1,0 +1,368 @@
+{% extends "base.html" %}
+
+{% block title %}{{ plan.name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="mb-4">
+        <a href="{{ url_for('plans') }}" class="btn btn-secondary mb-3">
+            <i class="bi bi-arrow-right"></i> العودة للخطط
+        </a>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3 class="mb-0">{{ plan.name }} - {{ plan.year }}</h3>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <p><i class="bi bi-building"></i> القسم: <strong>{{ plan.department.name }}</strong></p>
+                        <p><i class="bi bi-person"></i> أنشئت بواسطة: <strong>{{ plan.creator.full_name }}</strong></p>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span>نسبة الإنجاز الإجمالية</span>
+                            <strong>{{ progress }}%</strong>
+                        </div>
+                        <div class="progress" style="height: 30px;">
+                            <div class="progress-bar" role="progressbar" style="width: {{ progress }}%; font-size: 1.1rem;">
+                                {{ progress }}%
+                            </div>
+                        </div>
+                        <div class="mt-2 text-center">
+                            <small>{{ completed_activities }} من {{ total_activities }} نشاط منجز</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+    <div class="mb-3">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addGoalModal">
+            <i class="bi bi-plus-circle"></i> إضافة هدف جديد
+        </button>
+    </div>
+    {% endif %}
+
+    {% for goal in plan.goals %}
+    <div class="card mb-4">
+        <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-bullseye"></i> {{ goal.title }}</h5>
+                {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+                <div>
+                    <button class="btn btn-sm btn-light" data-bs-toggle="modal" 
+                            data-bs-target="#editGoalModal{{ goal.id }}">
+                        <i class="bi bi-pencil"></i>
+                    </button>
+                    <button class="btn btn-sm btn-danger" data-bs-toggle="modal" 
+                            data-bs-target="#deleteGoalModal{{ goal.id }}">
+                        <i class="bi bi-trash"></i>
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            {% if goal.description %}
+            <p class="text-muted">{{ goal.description }}</p>
+            <hr>
+            {% endif %}
+            
+            {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+            <button class="btn btn-sm btn-success mb-3" data-bs-toggle="modal" 
+                    data-bs-target="#addActivityModal{{ goal.id }}">
+                <i class="bi bi-plus"></i> إضافة نشاط
+            </button>
+            {% endif %}
+
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 5%;">#</th>
+                            <th style="width: 25%;">النشاط</th>
+                            <th style="width: 25%;">الوصف</th>
+                            <th style="width: 10%;">الحالة</th>
+                            <th style="width: 20%;">الأدلة</th>
+                            <th style="width: 15%;">الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for activity in goal.activities %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ activity.title }}</strong></td>
+                            <td>{{ activity.description if activity.description else '-' }}</td>
+                            <td>
+                                {% if activity.status == 'completed' %}
+                                <span class="badge bg-success">مكتمل</span>
+                                {% elif activity.status == 'in_progress' %}
+                                <span class="badge bg-warning">قيد التنفيذ</span>
+                                {% else %}
+                                <span class="badge bg-secondary">معلق</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if current_user.role != 'dean' and (current_user.role == 'admin' or current_user.department_id == plan.department_id) %}
+                                <div class="mb-2">
+                                    <button class="btn btn-sm btn-info" data-bs-toggle="modal" 
+                                            data-bs-target="#uploadEvidenceModal{{ activity.id }}">
+                                        <i class="bi bi-upload"></i> رفع دليل
+                                    </button>
+                                </div>
+                                {% endif %}
+                                {% if activity.evidences %}
+                                <small class="text-muted">{{ activity.evidences|length }} ملف</small>
+                                <div class="mt-2">
+                                    {% for evidence in activity.evidences %}
+                                    <div class="evidence-item d-flex justify-content-between align-items-center">
+                                        <div>
+                                            <i class="bi bi-file-earmark"></i>
+                                            <a href="{{ url_for('download_file', filename=evidence.filename) }}" 
+                                               target="_blank">{{ evidence.original_filename }}</a>
+                                            <br>
+                                            <small class="text-muted">
+                                                {{ evidence.uploader.full_name }} - 
+                                                {{ evidence.uploaded_at.strftime('%Y-%m-%d %H:%M') }}
+                                            </small>
+                                        </div>
+                                        {% if current_user.role in ['admin', 'department_head'] or evidence.uploaded_by == current_user.id %}
+                                        <form method="POST" action="{{ url_for('delete_evidence', evidence_id=evidence.id) }}" 
+                                              style="display: inline;">
+                                            <button type="submit" class="btn btn-sm btn-danger" 
+                                                    onclick="return confirm('هل أنت متأكد من حذف هذا الدليل؟')">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
+                                        </form>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <small class="text-muted">لا توجد أدلة</small>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+                                <button class="btn btn-sm btn-warning" data-bs-toggle="modal" 
+                                        data-bs-target="#editActivityModal{{ activity.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                <button class="btn btn-sm btn-danger" data-bs-toggle="modal" 
+                                        data-bs-target="#deleteActivityModal{{ activity.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="uploadEvidenceModal{{ activity.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">رفع دليل للنشاط</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('upload_evidence', activity_id=activity.id) }}" 
+                                          enctype="multipart/form-data">
+                                        <div class="modal-body">
+                                            <p><strong>النشاط:</strong> {{ activity.title }}</p>
+                                            <div class="mb-3">
+                                                <label class="form-label">اختر الملف</label>
+                                                <input type="file" class="form-control" name="evidence_file" required>
+                                                <small class="text-muted">الحد الأقصى: 16 ميجابايت</small>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                            <button type="submit" class="btn btn-primary">رفع</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+                        <div class="modal fade" id="editActivityModal{{ activity.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">تعديل النشاط</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('edit_activity', activity_id=activity.id) }}">
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">عنوان النشاط</label>
+                                                <input type="text" class="form-control" name="title" 
+                                                       value="{{ activity.title }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">الوصف</label>
+                                                <textarea class="form-control" name="description" rows="3">{{ activity.description }}</textarea>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">الحالة</label>
+                                                <select class="form-select" name="status" required>
+                                                    <option value="pending" {% if activity.status == 'pending' %}selected{% endif %}>معلق</option>
+                                                    <option value="in_progress" {% if activity.status == 'in_progress' %}selected{% endif %}>قيد التنفيذ</option>
+                                                    <option value="completed" {% if activity.status == 'completed' %}selected{% endif %}>مكتمل</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                            <button type="submit" class="btn btn-primary">حفظ</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="deleteActivityModal{{ activity.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">تأكيد الحذف</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        هل أنت متأكد من حذف النشاط <strong>{{ activity.title }}</strong>؟
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                        <form method="POST" action="{{ url_for('delete_activity', activity_id=activity.id) }}" 
+                                              style="display: inline;">
+                                            <button type="submit" class="btn btn-danger">حذف</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endif %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    {% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+    <div class="modal fade" id="addActivityModal{{ goal.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">إضافة نشاط جديد</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('add_activity', goal_id=goal.id) }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">عنوان النشاط</label>
+                            <input type="text" class="form-control" name="title" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">الوصف</label>
+                            <textarea class="form-control" name="description" rows="3"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-primary">إضافة</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="editGoalModal{{ goal.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">تعديل الهدف</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form method="POST" action="{{ url_for('edit_goal', goal_id=goal.id) }}">
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">عنوان الهدف</label>
+                            <input type="text" class="form-control" name="title" 
+                                   value="{{ goal.title }}" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">الوصف</label>
+                            <textarea class="form-control" name="description" rows="3">{{ goal.description }}</textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                        <button type="submit" class="btn btn-primary">حفظ</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="deleteGoalModal{{ goal.id }}" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">تأكيد الحذف</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    هل أنت متأكد من حذف الهدف <strong>{{ goal.title }}</strong>؟
+                    <br><small class="text-danger">سيتم حذف جميع الأنشطة المرتبطة بهذا الهدف</small>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <form method="POST" action="{{ url_for('delete_goal', goal_id=goal.id) }}" 
+                          style="display: inline;">
+                        <button type="submit" class="btn btn-danger">حذف</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    {% if plan.goals|length == 0 %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> لا توجد أهداف في هذه الخطة حالياً.
+    </div>
+    {% endif %}
+</div>
+
+{% if current_user.role == 'admin' or (current_user.role == 'department_head' and current_user.department_id == plan.department_id) %}
+<div class="modal fade" id="addGoalModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة هدف جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_goal', plan_id=plan.id) }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">عنوان الهدف</label>
+                        <input type="text" class="form-control" name="title" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الوصف</label>
+                        <textarea class="form-control" name="description" rows="3"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إضافة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

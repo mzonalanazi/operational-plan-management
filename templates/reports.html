@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+
+{% block title %}التقارير والإحصائيات{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <h2 class="mb-4"><i class="bi bi-graph-up"></i> التقارير والإحصائيات</h2>
+
+    {% for plan_data in all_plans_data %}
+    <div class="card mb-4">
+        <div class="card-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h4 class="mb-0"><i class="bi bi-journal-text"></i> {{ plan_data.plan.name }}</h4>
+                    <small>{{ plan_data.department.name }} - {{ plan_data.plan.year }}</small>
+                </div>
+                <div class="text-end">
+                    <h5 class="mb-0">{{ plan_data.progress }}%</h5>
+                    <small>نسبة الإنجاز</small>
+                </div>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th style="width: 5%;">م</th>
+                            <th style="width: 20%;">الهدف</th>
+                            <th style="width: 25%;">النشاط</th>
+                            <th style="width: 10%;">الحالة</th>
+                            <th style="width: 15%;">الأدلة</th>
+                            <th style="width: 15%;">المسؤول</th>
+                            <th style="width: 10%;">الإنجاز</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% set goal_counter = namespace(value=0) %}
+                        {% for goal_data in plan_data.goals %}
+                        {% set goal_counter.value = goal_counter.value + 1 %}
+                        {% set activity_count = goal_data.activities|length %}
+                        {% for activity in goal_data.activities %}
+                        <tr>
+                            {% if loop.first %}
+                            <td rowspan="{{ activity_count if activity_count > 0 else 1 }}" class="align-middle text-center fw-bold">{{ goal_counter.value }}</td>
+                            <td rowspan="{{ activity_count if activity_count > 0 else 1 }}" class="align-middle">
+                                <strong>{{ goal_data.goal.title }}</strong>
+                                {% if goal_data.goal.description %}
+                                <br><small class="text-muted">{{ goal_data.goal.description }}</small>
+                                {% endif %}
+                            </td>
+                            {% endif %}
+                            <td>{{ activity.title }}</td>
+                            <td class="text-center">
+                                {% if activity.status == 'completed' %}
+                                <span class="badge bg-success">مكتمل</span>
+                                {% elif activity.status == 'in_progress' %}
+                                <span class="badge bg-warning">قيد التنفيذ</span>
+                                {% else %}
+                                <span class="badge bg-secondary">معلق</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if activity.evidences|length > 0 %}
+                                <span class="badge bg-info">{{ activity.evidences|length }} ملف</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if activity.evidences|length > 0 %}
+                                {{ activity.evidences[0].uploader.full_name }}
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-center">
+                                {% if activity.status == 'completed' %}
+                                <i class="bi bi-check-circle-fill text-success fs-5"></i>
+                                {% elif activity.status == 'in_progress' %}
+                                <i class="bi bi-clock-fill text-warning fs-5"></i>
+                                {% else %}
+                                <i class="bi bi-circle text-secondary fs-5"></i>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td class="align-middle text-center fw-bold">{{ goal_counter.value }}</td>
+                            <td class="align-middle">
+                                <strong>{{ goal_data.goal.title }}</strong>
+                                {% if goal_data.goal.description %}
+                                <br><small class="text-muted">{{ goal_data.goal.description }}</small>
+                                {% endif %}
+                            </td>
+                            <td colspan="5" class="text-center text-muted">لا توجد أنشطة</td>
+                        </tr>
+                        {% endfor %}
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <div class="row mt-3">
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="bi bi-bullseye fs-3 text-primary"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0">{{ plan_data.goals|length }}</h5>
+                            <small class="text-muted">إجمالي الأهداف</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="bi bi-list-task fs-3 text-info"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0">{{ plan_data.total_activities }}</h5>
+                            <small class="text-muted">إجمالي الأنشطة</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="bi bi-check-circle fs-3 text-success"></i>
+                        </div>
+                        <div>
+                            <h5 class="mb-0">{{ plan_data.completed_activities }}</h5>
+                            <small class="text-muted">الأنشطة المنجزة</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if all_plans_data|length == 0 %}
+    <div class="alert alert-info">
+        <i class="bi bi-info-circle"></i> لا توجد بيانات لعرضها حالياً.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

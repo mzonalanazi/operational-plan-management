@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+
+{% block title %}إدارة المستخدمين{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-people"></i> إدارة المستخدمين</h2>
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addUserModal">
+            <i class="bi bi-plus-circle"></i> إضافة مستخدم جديد
+        </button>
+    </div>
+
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>اسم المستخدم</th>
+                            <th>الاسم الكامل</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>الدور</th>
+                            <th>القسم</th>
+                            <th>تاريخ الإنشاء</th>
+                            <th>الإجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for user in users %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td>{{ user.username }}</td>
+                            <td>{{ user.full_name }}</td>
+                            <td>{{ user.email }}</td>
+                            <td>
+                                {% if user.role == 'admin' %}
+                                <span class="badge bg-danger">مسؤول</span>
+                                {% elif user.role == 'dean' %}
+                                <span class="badge bg-purple" style="background-color: #6f42c1;">عميد الكلية</span>
+                                {% elif user.role == 'department_head' %}
+                                <span class="badge bg-primary">رئيس قسم</span>
+                                {% else %}
+                                <span class="badge bg-success">عضو هيئة تدريس</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ user.department.name if user.department else '-' }}</td>
+                            <td>{{ user.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <button class="btn btn-sm btn-warning" data-bs-toggle="modal" 
+                                        data-bs-target="#editUserModal{{ user.id }}">
+                                    <i class="bi bi-pencil"></i>
+                                </button>
+                                {% if user.id != current_user.id %}
+                                <button class="btn btn-sm btn-danger" data-bs-toggle="modal" 
+                                        data-bs-target="#deleteUserModal{{ user.id }}">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                                {% endif %}
+                            </td>
+                        </tr>
+
+                        <div class="modal fade" id="editUserModal{{ user.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">تعديل المستخدم</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <form method="POST" action="{{ url_for('edit_user', user_id=user.id) }}">
+                                        <div class="modal-body">
+                                            <div class="mb-3">
+                                                <label class="form-label">اسم المستخدم</label>
+                                                <input type="text" class="form-control" name="username" 
+                                                       value="{{ user.username }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">الاسم الكامل</label>
+                                                <input type="text" class="form-control" name="full_name" 
+                                                       value="{{ user.full_name }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">البريد الإلكتروني</label>
+                                                <input type="email" class="form-control" name="email" 
+                                                       value="{{ user.email }}" required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">كلمة المرور (اتركها فارغة إذا لم ترد التغيير)</label>
+                                                <input type="password" class="form-control" name="password">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">الدور</label>
+                                                <select class="form-select" name="role" required>
+                                                    <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>مسؤول</option>
+                                                    <option value="dean" {% if user.role == 'dean' %}selected{% endif %}>عميد الكلية</option>
+                                                    <option value="department_head" {% if user.role == 'department_head' %}selected{% endif %}>رئيس قسم</option>
+                                                    <option value="member" {% if user.role == 'member' %}selected{% endif %}>عضو هيئة تدريس</option>
+                                                </select>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">القسم</label>
+                                                <select class="form-select" name="department_id">
+                                                    <option value="">بدون قسم</option>
+                                                    {% for dept in departments %}
+                                                    <option value="{{ dept.id }}" 
+                                                            {% if user.department_id == dept.id %}selected{% endif %}>
+                                                        {{ dept.name }}
+                                                    </option>
+                                                    {% endfor %}
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                            <button type="submit" class="btn btn-primary">حفظ التغييرات</button>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="modal fade" id="deleteUserModal{{ user.id }}" tabindex="-1">
+                            <div class="modal-dialog">
+                                <div class="modal-content">
+                                    <div class="modal-header">
+                                        <h5 class="modal-title">تأكيد الحذف</h5>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                    </div>
+                                    <div class="modal-body">
+                                        هل أنت متأكد من حذف المستخدم <strong>{{ user.full_name }}</strong>؟
+                                    </div>
+                                    <div class="modal-footer">
+                                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                                        <form method="POST" action="{{ url_for('delete_user', user_id=user.id) }}" style="display: inline;">
+                                            <button type="submit" class="btn btn-danger">حذف</button>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">إضافة مستخدم جديد</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST" action="{{ url_for('add_user') }}">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">اسم المستخدم</label>
+                        <input type="text" class="form-control" name="username" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الاسم الكامل</label>
+                        <input type="text" class="form-control" name="full_name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">البريد الإلكتروني</label>
+                        <input type="email" class="form-control" name="email" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">كلمة المرور</label>
+                        <input type="password" class="form-control" name="password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">الدور</label>
+                        <select class="form-select" name="role" required>
+                            <option value="">اختر الدور</option>
+                            <option value="admin">مسؤول</option>
+                            <option value="dean">عميد الكلية</option>
+                            <option value="department_head">رئيس قسم</option>
+                            <option value="member">عضو هيئة تدريس</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">القسم</label>
+                        <select class="form-select" name="department_id">
+                            <option value="">بدون قسم</option>
+                            {% for dept in departments %}
+                            <option value="{{ dept.id }}">{{ dept.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">إلغاء</button>
+                    <button type="submit" class="btn btn-primary">إضافة</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
